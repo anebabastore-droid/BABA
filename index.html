@@ -3,445 +3,550 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>متجر خاص</title>
+  <title>Anibaba Store</title>
   <style>
     :root {
-      --bg: #0d1117;
-      --panel: #161b22;
-      --panel-2: #21262d;
-      --text: #f0f6fc;
-      --muted: #8b949e;
+      --bg: #0e1015;
+      --card: #161922;
+      --card-2: #1d2230;
+      --text: #f3f5f8;
+      --muted: #9aa3b2;
       --accent: #e11d48;
-      --accent-2: #2563eb;
+      --accent-hover: #be123c;
       --ok: #16a34a;
-      --border: rgba(255,255,255,0.1);
+      --err: #dc2626;
+      --border: #2a3040;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
     header {
-      position: sticky; top: 0; z-index: 20;
-      background: rgba(22,27,34,0.95); backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: rgba(14, 16, 21, 0.92);
+      backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .logo {
-      display: flex; align-items: center; gap: 10px;
-      font-weight: 800; font-size: 18px; cursor: pointer; user-select: none;
-    }
-    .logo-badge {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid; place-items: center; font-size: 16px;
+    .brand {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      user-select: none;
     }
     .btn {
-      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
-      padding: 9px 13px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 13px;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--accent);
+      transition: background 0.15s ease, opacity 0.15s ease;
     }
-    .btn.primary { background: var(--accent); border-color: transparent; }
-    .btn.ok { background: var(--ok); border-color: transparent; }
-    .btn.danger { background: #991b1b; border-color: transparent; }
-
-    .container { max-width: 980px; margin: 0 auto; padding: 18px 14px 60px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary { background: var(--card-2); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #262c3d; }
+    .btn-ok { background: var(--ok); }
+    .btn-ok:hover { background: #15803d; }
+    .btn-danger { background: var(--err); }
+    .container { max-width: 1000px; margin: 0 auto; padding: 20px 16px 80px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
     .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
-      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
     .card img {
-      width: 100%; height: 150px; object-fit: cover; border-radius: 10px; background: var(--panel-2);
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      background: var(--card-2);
     }
-    .price { color: #38bdf8; font-weight: 800; font-size: 15px; }
-    .muted { color: var(--muted); font-size: 12px; }
-
-    .drawer, .modal {
-      position: fixed; inset: 0; z-index: 50;
-      background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 14px;
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .price { font-weight: 800; color: #fda4af; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
     }
-    .drawer.open, .modal.open { display: flex; }
-    .box {
-      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
     }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-    input, textarea {
-      width: 100%; background: var(--bg); color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px;
-      margin-bottom: 10px; outline: none;
+    .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      margin-bottom: 10px;
+      font-family: inherit;
     }
-    .cart-item, .admin-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: var(--panel-2); padding: 10px; border-radius: 10px; margin-bottom: 8px;
+    .cart-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: var(--card-2);
+    }
+    .tabs { display: flex; gap: 8px; margin: 12px 0 16px; flex-wrap: wrap; }
+    .wallet-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      background: var(--card-2);
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+      word-break: break-all;
     }
     .toast {
-      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      background: #111827; border: 1px solid var(--border); color: #fff;
-      padding: 10px 16px; border-radius: 12px; z-index: 100; display: none; font-size: 13px;
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      z-index: 100;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
     }
     .toast.show { display: block; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    .toast.ok { border-color: var(--ok); }
+    .toast.err { border-color: var(--err); }
   </style>
 </head>
 <body>
   <header>
-    <div class="logo" id="storeLogo" title="لوجو المتجر">
-      <div class="logo-badge">🛍️</div>
-      <span id="storeNameText">متجرنا الخاص</span>
-    </div>
-    <button class="btn primary" id="openCartBtn">السلة (<span id="cartCount">0</span>)</button>
+    <div id="brandLogo" class="brand" title="Anibaba Store">Anibaba Store</div>
+    <button id="openCartBtn" class="btn" type="button">السلة (<span id="cartCount">0</span>)</button>
   </header>
 
   <main class="container">
-    <div class="grid" id="productsGrid"></div>
+    <div id="productsGrid" class="grid"></div>
   </main>
 
-  <!-- سلة المشتريات وإرسال الطلب لتليجرام -->
-  <div class="drawer" id="cartModal">
-    <div class="box">
-      <div class="row">
-        <h3 style="margin:0;">سلة المشتريات</h3>
-        <button class="btn" data-close="cartModal">إغلاق</button>
+  <!-- Cart & Order Modal -->
+  <div id="cartModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <div class="row" style="margin-bottom: 12px;">
+        <h3 style="margin: 0;">سلة المشتريات</h3>
+        <button id="closeCartBtn" class="btn btn-secondary" type="button">إغلاق</button>
       </div>
       <div id="cartItems"></div>
-      <div class="row" style="margin-top:12px;">
+      <div class="row" style="margin: 12px 0;">
         <strong>الإجمالي:</strong>
         <strong id="cartTotal">0</strong>
       </div>
-      <hr style="border:0;border-top:1px solid var(--border);margin:12px 0;" />
+
       <form id="orderForm">
-        <input type="text" id="customerNote" placeholder="الاسم المستعار أو كود المستلم (اختياري)" />
-        <input type="text" id="customerAddress" placeholder="مدينة / منطقة التسليم أو ملاحظات الشحن" required />
-        <textarea id="customerNotes" rows="2" placeholder="مقاس / لون / ملاحظات إضافية"></textarea>
-        <button type="submit" class="btn ok" style="width:100%;">إرسال الطلب عبر تليجرام</button>
+        <input id="customerName" type="text" placeholder="الاسم أو الرمز" required />
+        <input id="customerPhone" type="tel" placeholder="رقم الهاتف أو واتساب للتواصل" required />
+        <input id="customerAddress" type="text" placeholder="العنوان / مكان التسليم" required />
+        <input id="customerVariant" type="text" placeholder="المقاس أو اللون أو ملاحظات (اختياري)" />
+
+        <select id="paymentMethod" required>
+          <option value="crypto_usdt">دفع مشفر (USDT - TRC20/BEP20)</option>
+          <option value="cod">دفع عند الاستلام</option>
+        </select>
+
+        <div id="walletDisplay" class="wallet-box" style="display: none;"></div>
+        <input id="paymentRef" type="text" placeholder="رقم مرجع التحويل / TxID (إن وجد)" />
+
+        <button id="submitOrderBtn" class="btn btn-ok" style="width: 100%;" type="submit">
+          إرسال الطلب عبر تليجرام
+        </button>
       </form>
     </div>
   </div>
 
-  <!-- نافذة باسورد المدير -->
-  <div class="modal" id="authModal">
-    <div class="box" style="max-width:380px;">
-      <div class="row">
-        <h3 style="margin:0;">دخول المدير</h3>
-        <button class="btn" data-close="authModal">إغلاق</button>
+  <!-- Admin Auth Modal -->
+  <div id="authModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <div class="row" style="margin-bottom: 12px;">
+        <h3 style="margin: 0;">دخول الإدارة</h3>
+        <button id="closeAuthBtn" class="btn btn-secondary" type="button">إغلاق</button>
       </div>
-      <form id="adminLoginForm">
-        <input type="password" id="adminPassInput" placeholder="أدخل كلمة مرور المدير" required />
-        <button type="submit" class="btn primary" style="width:100%;">فتح لوحة الإدارة</button>
+      <form id="authForm">
+        <input id="adminPasswordInput" type="password" placeholder="كلمة مرور المدير" required />
+        <button class="btn" style="width: 100%;" type="submit">دخول</button>
       </form>
     </div>
   </div>
 
-  <!-- لوحة الإدارة المخفية -->
-  <div class="modal" id="adminModal">
-    <div class="box">
-      <div class="row">
-        <h3 style="margin:0;">لوحة إدارة المتجر</h3>
-        <button class="btn" data-close="adminModal">إغلاق</button>
+  <!-- Admin Panel Modal -->
+  <div id="adminModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <div class="row" style="margin-bottom: 8px;">
+        <h3 style="margin: 0;">لوحة إدارة Anibaba Store</h3>
+        <button id="closeAdminBtn" class="btn btn-secondary" type="button">إغلاق</button>
       </div>
 
       <div class="tabs">
-        <button class="btn primary" data-tab="tabProducts">المنتجات</button>
-        <button class="btn" data-tab="tabSettings">إعدادات تليجرام والأمان</button>
+        <button id="tabProductsBtn" class="btn" type="button">المنتجات</button>
+        <button id="tabSettingsBtn" class="btn btn-secondary" type="button">إعدادات تليجرام والأمان</button>
       </div>
 
-      <div class="tab-panel active" id="tabProducts">
+      <div id="productsTab">
         <form id="addProductForm">
-          <input type="text" id="pName" placeholder="اسم المنتج" required />
-          <input type="number" id="pPrice" placeholder="السعر" min="1" required />
-          <input type="url" id="pImg" placeholder="رابط صورة المنتج (اختياري)" />
-          <button type="submit" class="btn ok" style="width:100%;">إضافة منتج</button>
+          <input id="prodName" type="text" placeholder="اسم المنتج" required />
+          <input id="prodPrice" type="number" min="1" step="any" placeholder="السعر" required />
+          <input id="prodImage" type="url" placeholder="رابط الصورة (https://...)" />
+          <button class="btn btn-ok" style="width: 100%;" type="submit">إضافة منتج</button>
         </form>
-        <div id="adminProductsList" style="margin-top:14px;"></div>
+        <div id="adminProductsList" style="margin-top: 12px;"></div>
+        <div class="row" style="margin-top: 12px;">
+          <button id="exportJsonBtn" class="btn btn-secondary" type="button">نسخ JSON للتثبيت</button>
+        </div>
+        <textarea id="jsonExportArea" rows="4" placeholder="سيظهر هنا JSON المنتجات لتثبيتها في الكود..." readonly style="margin-top: 8px;"></textarea>
       </div>
 
-      <div class="tab-panel" id="tabSettings">
+      <div id="settingsTab" style="display: none;">
         <form id="settingsForm">
-          <label class="muted">اسم المتجر</label>
-          <input type="text" id="sName" required />
-
-          <label class="muted">Telegram Bot Token</label>
-          <input type="password" id="sToken" placeholder="123456:ABC-DEF..." />
-
-          <label class="muted">Telegram Chat ID (قناة أو مجموعة أو حساب خاص بك)</label>
-          <input type="text" id="sChatId" placeholder="-1001234567890 أو 123456789" />
-
-          <label class="muted">كلمة مرور جديدة للمدير (اتركها فارغة للإبقاء على الحالية)</label>
-          <input type="password" id="sNewPass" placeholder="كلمة مرور قوية" />
-
-          <button type="submit" class="btn ok" style="width:100%;">حفظ الإعدادات</button>
+          <input id="storeNameInput" type="text" placeholder="اسم المتجر" required />
+          <input id="botTokenInput" type="password" placeholder="Telegram Bot Token" />
+          <input id="chatIdInput" type="text" placeholder="Telegram Chat ID (مثال: 1190923034 أو -100...)" />
+          <input id="cryptoWalletInput" type="text" placeholder="عنوان محفظة USDT للعرض وقت الدفع (اختياري)" />
+          <input id="newPasswordInput" type="password" placeholder="كلمة مرور جديدة للمدير (اتركها فارغة للإبقاء)" />
+          <button class="btn btn-ok" style="width: 100%;" type="submit">حفظ الإعدادات</button>
         </form>
       </div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div id="toast" class="toast"></div>
 
   <script>
-    const KEYS = {
-      products: "priv_store_products_v1",
-      settings: "priv_store_settings_v1"
+    const STORAGE_KEYS = {
+      settings: "anibaba_settings_v1",
+      products: "anibaba_products_v1",
+      cart: "anibaba_cart_v1"
     };
 
-    const defaultProducts = [
-      { id: 1, name: "قطعة مميزة 1", price: 450, img: "" },
-      { id: 2, name: "قطعة مميزة 2", price: 720, img: "" }
+    // SHA-256 of default password "admin123" — change it from Admin Settings.
+    const DEFAULT_PASS_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
+
+    const DEFAULT_PRODUCTS = [
+      {
+        id: "p1",
+        name: "قطعة مميزة 1",
+        price: 450,
+        image: "https://via.placeholder.com/600x400/1d2230/f3f5f8?text=Anibaba+1"
+      },
+      {
+        id: "p2",
+        name: "قطعة مميزة 2",
+        price: 720,
+        image: "https://via.placeholder.com/600x400/1d2230/f3f5f8?text=Anibaba+2"
+      }
     ];
 
-    // ملاحظة: غيّر كلمة المرور الافتراضية فوراً من لوحة الإدارة
-    const defaultSettings = {
-      storeName: "متجرنا الخاص",
+    const DEFAULT_SETTINGS = {
+      storeName: "Anibaba Store",
       botToken: "",
       chatId: "",
-      adminPassHash: "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9" // sha256("admin123")
+      cryptoWallet: "",
+      passwordHash: DEFAULT_PASS_HASH
     };
 
-    let products = JSON.parse(localStorage.getItem(KEYS.products) || "null") || defaultProducts;
-    let settings = { ...defaultSettings, ...JSON.parse(localStorage.getItem(KEYS.settings) || "{}") };
-    let cart = [];
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? { ...fallback, ...JSON.parse(raw) } : structuredClone(fallback);
+      } catch {
+        return structuredClone(fallback);
+      }
+    }
 
-    const toastEl = document.getElementById("toast");
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add("show");
+    function loadProducts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.products);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) && parsed.length ? parsed : structuredClone(DEFAULT_PRODUCTS);
+      } catch {
+        return structuredClone(DEFAULT_PRODUCTS);
+      }
+    }
+
+    let settings = loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS);
+    let products = loadProducts();
+    let cart = loadJson(STORAGE_KEYS.cart, { items: [] }).items || [];
+
+    function saveSettings() {
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+    }
+    function saveProducts() {
+      localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
+    }
+    function saveCart() {
+      localStorage.setItem(STORAGE_KEYS.cart, JSON.stringify({ items: cart }));
+    }
+
+    function showToast(message, type = "") {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.className = `toast show ${type}`.trim();
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      showToast._t = setTimeout(() => { el.className = "toast"; }, 4000);
     }
 
-    async function sha256(text) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    async function sha256Hex(text) {
+      const buf = new TextEncoder().encode(text);
+      const hash = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
-    function saveAll() {
-      localStorage.setItem(KEYS.products, JSON.stringify(products));
-      localStorage.setItem(KEYS.settings, JSON.stringify(settings));
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function renderStore() {
-      document.getElementById("storeNameText").textContent = settings.storeName;
-      document.title = settings.storeName;
+    function renderBrand() {
+      const title = settings.storeName || "Anibaba Store";
+      document.title = title;
+      document.getElementById("brandLogo").textContent = title;
+    }
 
+    function renderProducts() {
       const grid = document.getElementById("productsGrid");
-      grid.innerHTML = "";
-      products.forEach(p => {
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `
-          ${p.img ? `<img src="${p.img}" alt="${p.name}" />` : `<div style="height:150px;border-radius:10px;background:var(--panel-2);display:grid;place-items:center;color:var(--muted);">بدون صورة</div>`}
-          <strong>${p.name}</strong>
-          <div class="price">${p.price}</div>
-          <button class="btn primary">أضف للسلة</button>
-        `;
-        card.querySelector("button").onclick = () => addToCart(p.id);
-        grid.appendChild(card);
-      });
-    }
-
-    function addToCart(id) {
-      const found = cart.find(i => i.id === id);
-      if (found) found.qty++;
-      else cart.push({ id, qty: 1 });
-      updateCartBadge();
-      showToast("تمت الإضافة للسلة");
+      grid.innerHTML = products.map(p => `
+        <article class="card">
+          <img src="${escapeHtml(p.image || DEFAULT_PRODUCTS[0].image)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+          <div class="card-body">
+            <strong>${escapeHtml(p.name)}</strong>
+            <div class="price">${Number(p.price)}</div>
+            <button class="btn" type="button" onclick="addToCart('${escapeHtml(p.id)}')">أضف للسلة</button>
+          </div>
+        </article>
+      `).join("");
     }
 
     function updateCartBadge() {
-      const count = cart.reduce((s, i) => s + i.qty, 0);
+      const count = cart.reduce((sum, item) => sum + item.qty, 0);
       document.getElementById("cartCount").textContent = count;
     }
 
-    function renderCart() {
-      const wrap = document.getElementById("cartItems");
-      wrap.innerHTML = "";
-      let total = 0;
+    window.addToCart = function(productId) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+      const existing = cart.find(i => i.id === productId);
+      if (existing) existing.qty += 1;
+      else cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: 1 });
+      saveCart();
+      updateCartBadge();
+      showToast("تمت إضافة المنتج للسلة", "ok");
+    };
 
-      if (!cart.length) {
-        wrap.innerHTML = `<div class="muted">السلة فارغة</div>`;
-        document.getElementById("cartTotal").textContent = 0;
-        return;
+    window.changeQty = function(productId, delta) {
+      const idx = cart.findIndex(i => i.id === productId);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      saveCart();
+      updateCartBadge();
+      renderCartModal();
+    };
+
+    function renderWalletNotice() {
+      const method = document.getElementById("paymentMethod").value;
+      const box = document.getElementById("walletDisplay");
+      if (method === "crypto_usdt") {
+        box.style.display = "block";
+        box.textContent = settings.cryptoWallet
+          ? `عنوان المحفظة للتحويل: ${settings.cryptoWallet}`
+          : "لم يتم ضبط عنوان محفظة بعد من لوحة الإدارة؛ اكتب مرجع التحويل إن وُجد.";
+      } else {
+        box.style.display = "none";
       }
-
-      cart.forEach((item, idx) => {
-        const p = products.find(x => x.id === item.id);
-        if (!p) return;
-        total += p.price * item.qty;
-        const row = document.createElement("div");
-        row.className = "cart-item";
-        row.innerHTML = `
-          <div><strong>${p.name}</strong><div class="muted">${p.price} × ${item.qty}</div></div>
-          <button class="btn danger">حذف</button>
-        `;
-        row.querySelector("button").onclick = () => {
-          cart.splice(idx, 1);
-          updateCartBadge();
-          renderCart();
-        };
-        wrap.appendChild(row);
-      });
-
-      document.getElementById("cartTotal").textContent = total;
     }
 
-    // إرسال الطلب إلى تليجرام
-    document.getElementById("orderForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!cart.length) return showToast("السلة فارغة");
-      if (!settings.botToken || !settings.chatId) {
-        return showToast("لم يتم إعداد بوت تليجرام بعد من لوحة الإدارة");
+    function renderCartModal() {
+      const container = document.getElementById("cartItems");
+      if (!cart.length) {
+        container.innerHTML = `<p class="muted">السلة فارغة حالياً.</p>`;
+        document.getElementById("cartTotal").textContent = "0";
+        return;
       }
+      const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      container.innerHTML = cart.map(item => `
+        <div class="cart-item">
+          <div>
+            <strong>${escapeHtml(item.name)}</strong>
+            <div class="muted">${item.qty} × ${item.price}</div>
+          </div>
+          <div class="row">
+            <button class="btn btn-secondary" type="button" onclick="changeQty('${escapeHtml(item.id)}', 1)">+</button>
+            <button class="btn btn-secondary" type="button" onclick="changeQty('${escapeHtml(item.id)}', -1)">-</button>
+          </div>
+        </div>
+      `).join("");
+      document.getElementById("cartTotal").textContent = total;
+      renderWalletNotice();
+    }
 
-      const lines = cart.map(item => {
-        const p = products.find(x => x.id === item.id);
-        return p ? `• ${p.name} × ${item.qty} (${p.price * item.qty})` : "";
-      }).filter(Boolean);
+    // Modal controls
+    const cartModal = document.getElementById("cartModal");
+    const authModal = document.getElementById("authModal");
+    const adminModal = document.getElementById("adminModal");
 
-      const total = cart.reduce((s, item) => {
-        const p = products.find(x => x.id === item.id);
-        return s + (p ? p.price * item.qty : 0);
-      }, 0);
-
-      const alias = document.getElementById("customerNote").value.trim() || "غير محدد";
-      const address = document.getElementById("customerAddress").value.trim();
-      const notes = document.getElementById("customerNotes").value.trim() || "لا يوجد";
-
-      const text = [
-        `🛒 *طلب جديد — ${settings.storeName}*`,
-        `الرمز/الاسم: ${alias}`,
-        `التسليم: ${address}`,
-        `ملاحظات: ${notes}`,
-        `---`,
-        ...lines,
-        `💰 *الإجمالي:* ${total}`
-      ].join("\n");
-
-      try {
-        const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(settings.botToken)}/sendMessage`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ chat_id: settings.chatId, text, parse_mode: "Markdown" })
-        });
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.description || "فشل الإرسال");
-
-        cart = [];
-        updateCartBadge();
-        renderCart();
-        e.target.reset();
-        closeModal("cartModal");
-        showToast("تم إرسال طلبك بنجاح");
-      } catch (err) {
-        showToast("تعذر إرسال الطلب: " + err.message);
-      }
+    document.getElementById("openCartBtn").addEventListener("click", () => {
+      renderCartModal();
+      cartModal.classList.add("open");
     });
+    document.getElementById("closeCartBtn").addEventListener("click", () => cartModal.classList.remove("open"));
+    document.getElementById("paymentMethod").addEventListener("change", renderWalletNotice);
+    document.getElementById("closeAuthBtn").addEventListener("click", () => authModal.classList.remove("open"));
+    document.getElementById("closeAdminBtn").addEventListener("click", () => adminModal.classList.remove("open"));
 
-    // فتح السلة وإغلاق النوافذ
-    document.getElementById("openCartBtn").onclick = () => {
-      renderCart();
-      openModal("cartModal");
-    };
-    document.querySelectorAll("[data-close]").forEach(btn => {
-      btn.onclick = () => closeModal(btn.dataset.close);
-    });
-    function openModal(id) { document.getElementById(id).classList.add("open"); }
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-
-    // 5 نقرات على اللوجو لفتح دخول المدير
+    // 5-click hidden admin trigger
     let logoClicks = 0;
     let logoTimer = null;
-    document.getElementById("storeLogo").addEventListener("click", () => {
-      logoClicks++;
+    document.getElementById("brandLogo").addEventListener("click", () => {
+      logoClicks += 1;
       clearTimeout(logoTimer);
       logoTimer = setTimeout(() => { logoClicks = 0; }, 1400);
       if (logoClicks >= 5) {
         logoClicks = 0;
-        document.getElementById("adminPassInput").value = "";
-        openModal("authModal");
+        document.getElementById("adminPasswordInput").value = "";
+        authModal.classList.add("open");
       }
     });
 
-    // التحقق من كلمة مرور المدير
-    document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const pass = document.getElementById("adminPassInput").value;
-      const hash = await sha256(pass);
-      if (hash !== settings.adminPassHash) {
-        return showToast("كلمة المرور غير صحيحة");
+      const pass = document.getElementById("adminPasswordInput").value;
+      const hash = await sha256Hex(pass);
+      if (hash !== settings.passwordHash) {
+        showToast("كلمة المرور غير صحيحة", "err");
+        return;
       }
-      closeModal("authModal");
-      fillAdminForms();
-      openModal("adminModal");
+      authModal.classList.remove("open");
+      openAdminPanel();
     });
 
-    // تبويبات لوحة الإدارة
-    document.querySelectorAll("[data-tab]").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll("[data-tab]").forEach(b => b.classList.remove("primary"));
-        btn.classList.add("primary");
-        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-        document.getElementById(btn.dataset.tab).classList.add("active");
-      };
-    });
-
-    function fillAdminForms() {
-      document.getElementById("sName").value = settings.storeName;
-      document.getElementById("sToken").value = settings.botToken;
-      document.getElementById("sChatId").value = settings.chatId;
-      document.getElementById("sNewPass").value = "";
+    function openAdminPanel() {
       renderAdminProducts();
+      document.getElementById("storeNameInput").value = settings.storeName || "Anibaba Store";
+      document.getElementById("botTokenInput").value = settings.botToken || "";
+      document.getElementById("chatIdInput").value = settings.chatId || "";
+      document.getElementById("cryptoWalletInput").value = settings.cryptoWallet || "";
+      document.getElementById("newPasswordInput").value = "";
+      adminModal.classList.add("open");
     }
+
+    document.getElementById("tabProductsBtn").addEventListener("click", () => {
+      document.getElementById("productsTab").style.display = "block";
+      document.getElementById("settingsTab").style.display = "none";
+    });
+    document.getElementById("tabSettingsBtn").addEventListener("click", () => {
+      document.getElementById("productsTab").style.display = "none";
+      document.getElementById("settingsTab").style.display = "block";
+    });
 
     function renderAdminProducts() {
       const list = document.getElementById("adminProductsList");
-      list.innerHTML = "";
-      products.forEach((p, i) => {
-        const row = document.createElement("div");
-        row.className = "admin-item";
-        row.innerHTML = `
-          <div><strong>${p.name}</strong> <span class="muted">(${p.price})</span></div>
-          <button class="btn danger">حذف</button>
-        `;
-        row.querySelector("button").onclick = () => {
-          products.splice(i, 1);
-          saveAll();
-          renderStore();
-          renderAdminProducts();
-        };
-        list.appendChild(row);
-      });
+      list.innerHTML = products.map(p => `
+        <div class="cart-item">
+          <div>
+            <strong>${escapeHtml(p.name)}</strong>
+            <div class="muted">${p.price}</div>
+          </div>
+          <button class="btn btn-danger" type="button" onclick="deleteProduct('${escapeHtml(p.id)}')">حذف</button>
+        </div>
+      `).join("");
     }
+
+    window.deleteProduct = function(id) {
+      products = products.filter(p => p.id !== id);
+      saveProducts();
+      renderProducts();
+      renderAdminProducts();
+    };
 
     document.getElementById("addProductForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const name = document.getElementById("pName").value.trim();
-      const price = Number(document.getElementById("pPrice").value);
-      const img = document.getElementById("pImg").value.trim();
-      if (!name || !price) return;
-      products.push({ id: Date.now(), name, price, img });
-      saveAll();
-      renderStore();
+      const name = document.getElementById("prodName").value.trim();
+      const price = Number(document.getElementById("prodPrice").value);
+      const image = document.getElementById("prodImage").value.trim() || DEFAULT_PRODUCTS[0].image;
+      if (!name || !Number.isFinite(price) || price <= 0) return;
+      products.push({ id: `p_${Date.now()}`, name, price, image });
+      saveProducts();
+      renderProducts();
       renderAdminProducts();
       e.target.reset();
-      showToast("تمت إضافة المنتج");
+      showToast("تمت إضافة المنتج", "ok");
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      document.getElementById("jsonExportArea").value = JSON.stringify(products, null, 2);
+      showToast("تم تجهيز JSON للتثبيت", "ok");
     });
 
     document.getElementById("settingsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      settings.storeName = document.getElementById("sName").value.trim() || "متجرنا الخاص";
-      settings.botToken = document.getElementById("sToken").value.trim();
-      settings.chatId = document.getElementById("sChatId").value.trim();
-      const newPass = document.getElementById("sNewPass").value;
-      if (newPass) {
-        settings.adminPassHash = await sha256(newPass);
+      const storeName = document.getElementById("storeNameInput").value.trim() || "Anibaba Store";
+      const botToken = document.getElementById("botTokenInput").value.trim();
+      const chatId = document.getElementById("chatIdInput").value.trim();
+      const cryptoWallet = document.getElementById("cryptoWalletInput").value.trim();
+      const newPassword = document.getElementById("newPasswordInput").value;
+
+      settings.storeName = storeName;
+      settings.botToken = botToken;
+      settings.chatId = chatId;
+      settings.cryptoWallet = cryptoWallet;
+      if (newPassword.trim()) {
+        settings.passwordHash = await sha256Hex(newPassword.trim());
       }
-      saveAll();
-      renderStore();
-      showToast("تم حفظ الإعدادات");
+      saveSettings();
+      renderBrand();
+      showToast("تم حفظ الإعدادات", "ok");
     });
 
-    renderStore();
-    updateCartBadge();
-  </script>
-</body>
-</html>
+    document.getElementById("orderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!cart.length) {
+        showToast("السل
