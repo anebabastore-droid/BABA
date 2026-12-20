@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>متجر خاص</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #21262d;
+      --text: #f0f6fc;
+      --muted: #8b949e;
+      --accent: #e11d48;
+      --accent-2: #2563eb;
+      --ok: #16a34a;
+      --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(22,27,34,0.95); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 18px; cursor: pointer; user-select: none;
+    }
+    .logo-badge {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-size: 16px;
+    }
+    .btn {
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+      padding: 9px 13px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .btn.primary { background: var(--accent); border-color: transparent; }
+    .btn.ok { background: var(--ok); border-color: transparent; }
+    .btn.danger { background: #991b1b; border-color: transparent; }
+
+    .container { max-width: 980px; margin: 0 auto; padding: 18px 14px 60px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .card img {
+      width: 100%; height: 150px; object-fit: cover; border-radius: 10px; background: var(--panel-2);
+    }
+    .price { color: #38bdf8; font-weight: 800; font-size: 15px; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    .drawer, .modal {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .drawer.open, .modal.open { display: flex; }
+    .box {
+      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    input, textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px;
+      margin-bottom: 10px; outline: none;
+    }
+    .cart-item, .admin-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--panel-2); padding: 10px; border-radius: 10px; margin-bottom: 8px;
+    }
+    .toast {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: #111827; border: 1px solid var(--border); color: #fff;
+      padding: 10px 16px; border-radius: 12px; z-index: 100; display: none; font-size: 13px;
+    }
+    .toast.show { display: block; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo" id="storeLogo" title="لوجو المتجر">
+      <div class="logo-badge">🛍️</div>
+      <span id="storeNameText">متجرنا الخاص</span>
+    </div>
+    <button class="btn primary" id="openCartBtn">السلة (<span id="cartCount">0</span>)</button>
+  </header>
+
+  <main class="container">
+    <div class="grid" id="productsGrid"></div>
+  </main>
+
+  <!-- سلة المشتريات وإرسال الطلب لتليجرام -->
+  <div class="drawer" id="cartModal">
+    <div class="box">
+      <div class="row">
+        <h3 style="margin:0;">سلة المشتريات</h3>
+        <button class="btn" data-close="cartModal">إغلاق</button>
+      </div>
+      <div id="cartItems"></div>
+      <div class="row" style="margin-top:12px;">
+        <strong>الإجمالي:</strong>
+        <strong id="cartTotal">0</strong>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--border);margin:12px 0;" />
+      <form id="orderForm">
+        <input type="text" id="customerNote" placeholder="الاسم المستعار أو كود المستلم (اختياري)" />
+        <input type="text" id="customerAddress" placeholder="مدينة / منطقة التسليم أو ملاحظات الشحن" required />
+        <textarea id="customerNotes" rows="2" placeholder="مقاس / لون / ملاحظات إضافية"></textarea>
+        <button type="submit" class="btn ok" style="width:100%;">إرسال الطلب عبر تليجرام</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة باسورد المدير -->
+  <div class="modal" id="authModal">
+    <div class="box" style="max-width:380px;">
+      <div class="row">
+        <h3 style="margin:0;">دخول المدير</h3>
+        <button class="btn" data-close="authModal">إغلاق</button>
+      </div>
+      <form id="adminLoginForm">
+        <input type="password" id="adminPassInput" placeholder="أدخل كلمة مرور المدير" required />
+        <button type="submit" class="btn primary" style="width:100%;">فتح لوحة الإدارة</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- لوحة الإدارة المخفية -->
+  <div class="modal" id="adminModal">
+    <div class="box">
+      <div class="row">
+        <h3 style="margin:0;">لوحة إدارة المتجر</h3>
+        <button class="btn" data-close="adminModal">إغلاق</button>
+      </div>
+
+      <div class="tabs">
+        <button class="btn primary" data-tab="tabProducts">المنتجات</button>
+        <button class="btn" data-tab="tabSettings">إعدادات تليجرام والأمان</button>
+      </div>
+
+      <div class="tab-panel active" id="tabProducts">
+        <form id="addProductForm">
+          <input type="text" id="pName" placeholder="اسم المنتج" required />
+          <input type="number" id="pPrice" placeholder="السعر" min="1" required />
+          <input type="url" id="pImg" placeholder="رابط صورة المنتج (اختياري)" />
+          <button type="submit" class="btn ok" style="width:100%;">إضافة منتج</button>
+        </form>
+        <div id="adminProductsList" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="tab-panel" id="tabSettings">
+        <form id="settingsForm">
+          <label class="muted">اسم المتجر</label>
+          <input type="text" id="sName" required />
+
+          <label class="muted">Telegram Bot Token</label>
+          <input type="password" id="sToken" placeholder="123456:ABC-DEF..." />
+
+          <label class="muted">Telegram Chat ID (قناة أو مجموعة أو حساب خاص بك)</label>
+          <input type="text" id="sChatId" placeholder="-1001234567890 أو 123456789" />
+
+          <label class="muted">كلمة مرور جديدة للمدير (اتركها فارغة للإبقاء على الحالية)</label>
+          <input type="password" id="sNewPass" placeholder="كلمة مرور قوية" />
+
+          <button type="submit" class="btn ok" style="width:100%;">حفظ الإعدادات</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const KEYS = {
+      products: "priv_store_products_v1",
+      settings: "priv_store_settings_v1"
+    };
+
+    const defaultProducts = [
+      { id: 1, name: "قطعة مميزة 1", price: 450, img: "" },
+      { id: 2, name: "قطعة مميزة 2", price: 720, img: "" }
+    ];
+
+    // ملاحظة: غيّر كلمة المرور الافتراضية فوراً من لوحة الإدارة
+    const defaultSettings = {
+      storeName: "متجرنا الخاص",
+      botToken: "",
+      chatId: "",
+      adminPassHash: "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9" // sha256("admin123")
+    };
+
+    let products = JSON.parse(localStorage.getItem(KEYS.products) || "null") || defaultProducts;
+    let settings = { ...defaultSettings, ...JSON.parse(localStorage.getItem(KEYS.settings) || "{}") };
+    let cart = [];
+
+    const toastEl = document.getElementById("toast");
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function saveAll() {
+      localStorage.setItem(KEYS.products, JSON.stringify(products));
+      localStorage.setItem(KEYS.settings, JSON.stringify(settings));
+    }
+
+    function renderStore() {
+      document.getElementById("storeNameText").textContent = settings.storeName;
+      document.title = settings.storeName;
+
+      const grid = document.getElementById("productsGrid");
+      grid.innerHTML = "";
+      products.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          ${p.img ? `<img src="${p.img}" alt="${p.name}" />` : `<div style="height:150px;border-radius:10px;background:var(--panel-2);display:grid;place-items:center;color:var(--muted);">بدون صورة</div>`}
+          <strong>${p.name}</strong>
+          <div class="price">${p.price}</div>
+          <button class="btn primary">أضف للسلة</button>
+        `;
+        card.querySelector("button").onclick = () => addToCart(p.id);
+        grid.appendChild(card);
+      });
+    }
+
+    function addToCart(id) {
+      const found = cart.find(i => i.id === id);
+      if (found) found.qty++;
+      else cart.push({ id, qty: 1 });
+      updateCartBadge();
+      showToast("تمت الإضافة للسلة");
+    }
+
+    function updateCartBadge() {
+      const count = cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById("cartCount").textContent = count;
+    }
+
+    function renderCart() {
+      const wrap = document.getElementById("cartItems");
+      wrap.innerHTML = "";
+      let total = 0;
+
+      if (!cart.length) {
+        wrap.innerHTML = `<div class="muted">السلة فارغة</div>`;
+        document.getElementById("cartTotal").textContent = 0;
+        return;
+      }
+
+      cart.forEach((item, idx) => {
+        const p = products.find(x => x.id === item.id);
+        if (!p) return;
+        total += p.price * item.qty;
+        const row = document.createElement("div");
+        row.className = "cart-item";
+        row.innerHTML = `
+          <div><strong>${p.name}</strong><div class="muted">${p.price} × ${item.qty}</div></div>
+          <button class="btn danger">حذف</button>
+        `;
+        row.querySelector("button").onclick = () => {
+          cart.splice(idx, 1);
+          updateCartBadge();
+          renderCart();
+        };
+        wrap.appendChild(row);
+      });
+
+      document.getElementById("cartTotal").textContent = total;
+    }
+
+    // إرسال الطلب إلى تليجرام
+    document.getElementById("orderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!cart.length) return showToast("السلة فارغة");
+      if (!settings.botToken || !settings.chatId) {
+        return showToast("لم يتم إعداد بوت تليجرام بعد من لوحة الإدارة");
+      }
+
+      const lines = cart.map(item => {
+        const p = products.find(x => x.id === item.id);
+        return p ? `• ${p.name} × ${item.qty} (${p.price * item.qty})` : "";
+      }).filter(Boolean);
+
+      const total = cart.reduce((s, item) => {
+        const p = products.find(x => x.id === item.id);
+        return s + (p ? p.price * item.qty : 0);
+      }, 0);
+
+      const alias = document.getElementById("customerNote").value.trim() || "غير محدد";
+      const address = document.getElementById("customerAddress").value.trim();
+      const notes = document.getElementById("customerNotes").value.trim() || "لا يوجد";
+
+      const text = [
+        `🛒 *طلب جديد — ${settings.storeName}*`,
+        `الرمز/الاسم: ${alias}`,
+        `التسليم: ${address}`,
+        `ملاحظات: ${notes}`,
+        `---`,
+        ...lines,
+        `💰 *الإجمالي:* ${total}`
+      ].join("\n");
+
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(settings.botToken)}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: settings.chatId, text, parse_mode: "Markdown" })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.description || "فشل الإرسال");
+
+        cart = [];
+        updateCartBadge();
+        renderCart();
+        e.target.reset();
+        closeModal("cartModal");
+        showToast("تم إرسال طلبك بنجاح");
+      } catch (err) {
+        showToast("تعذر إرسال الطلب: " + err.message);
+      }
+    });
+
+    // فتح السلة وإغلاق النوافذ
+    document.getElementById("openCartBtn").onclick = () => {
+      renderCart();
+      openModal("cartModal");
+    };
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.onclick = () => closeModal(btn.dataset.close);
+    });
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    // 5 نقرات على اللوجو لفتح دخول المدير
+    let logoClicks = 0;
+    let logoTimer = null;
+    document.getElementById("storeLogo").addEventListener("click", () => {
+      logoClicks++;
+      clearTimeout(logoTimer);
+      logoTimer = setTimeout(() => { logoClicks = 0; }, 1400);
+      if (logoClicks >= 5) {
+        logoClicks = 0;
+        document.getElementById("adminPassInput").value = "";
+        openModal("authModal");
+      }
+    });
+
+    // التحقق من كلمة مرور المدير
+    document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pass = document.getElementById("adminPassInput").value;
+      const hash = await sha256(pass);
+      if (hash !== settings.adminPassHash) {
+        return showToast("كلمة المرور غير صحيحة");
+      }
+      closeModal("authModal");
+      fillAdminForms();
+      openModal("adminModal");
+    });
+
+    // تبويبات لوحة الإدارة
+    document.querySelectorAll("[data-tab]").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-tab]").forEach(b => b.classList.remove("primary"));
+        btn.classList.add("primary");
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    function fillAdminForms() {
+      document.getElementById("sName").value = settings.storeName;
+      document.getElementById("sToken").value = settings.botToken;
+      document.getElementById("sChatId").value = settings.chatId;
+      document.getElementById("sNewPass").value = "";
+      renderAdminProducts();
+    }
+
+    function renderAdminProducts() {
+      const list = document.getElementById("adminProductsList");
+      list.innerHTML = "";
+      products.forEach((p, i) => {
+        const row = document.createElement("div");
+        row.className = "admin-item";
+        row.innerHTML = `
+          <div><strong>${p.name}</strong> <span class="muted">(${p.price})</span></div>
+          <button class="btn danger">حذف</button>
+        `;
+        row.querySelector("button").onclick = () => {
+          products.splice(i, 1);
+          saveAll();
+          renderStore();
+          renderAdminProducts();
+        };
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById("addProductForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("pName").value.trim();
+      const price = Number(document.getElementById("pPrice").value);
+      const img = document.getElementById("pImg").value.trim();
+      if (!name || !price) return;
+      products.push({ id: Date.now(), name, price, img });
+      saveAll();
+      renderStore();
+      renderAdminProducts();
+      e.target.reset();
+      showToast("تمت إضافة المنتج");
+    });
+
+    document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      settings.storeName = document.getElementById("sName").value.trim() || "متجرنا الخاص";
+      settings.botToken = document.getElementById("sToken").value.trim();
+      settings.chatId = document.getElementById("sChatId").value.trim();
+      const newPass = document.getElementById("sNewPass").value;
+      if (newPass) {
+        settings.adminPassHash = await sha256(newPass);
+      }
+      saveAll();
+      renderStore();
+      showToast("تم حفظ الإعدادات");
+    });
+
+    renderStore();
+    updateCartBadge();
+  </script>
+</body>
+</html>
